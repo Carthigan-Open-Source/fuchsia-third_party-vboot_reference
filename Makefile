@@ -269,13 +269,16 @@ endif
 
 ifdef OPENSSL_DIR
 	CFLAGS += -I ${OPENSSL_DIR}/include
-	LDFLAGS += -I ${OPENSSL_DIR}/lib
+	LDFLAGS += -L ${OPENSSL_DIR}/lib
 endif
 ifdef OPENSSL_INC
 	CFLAGS += -I ${OPENSSL_INC}
 endif
 ifdef OPENSSL_LIB
-	LDFLAGS += -I ${OPENSSL_LIB}
+	LDFLAGS += -L ${OPENSSL_LIB}
+endif
+ifdef CRYPTO_LIB
+	LDFLAGS += -L ${CRYPTO_LIB}
 endif
 
 export BUILD_RUN

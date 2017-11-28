@@ -8,6 +8,7 @@
 
 #include <openssl/rsa.h>
 
+#ifndef OPENSSL_IS_BORINGSSL
 #if OPENSSL_VERSION_NUMBER < 0x10100000L
 
 static inline void RSA_get0_key(const RSA *rsa, const BIGNUM **n,
@@ -22,5 +23,7 @@ static inline void RSA_get0_key(const RSA *rsa, const BIGNUM **n,
 }
 
 #endif  /* OPENSSL_VERSION_NUMBER < 0x10100000L */
+
+#endif  /* OPENSSL_IS_BORINGSSL */
 
 #endif  /* VBOOT_REFERENCE_OPENSSL_COMPAT_H_ */
