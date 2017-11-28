@@ -274,12 +274,6 @@ endif
 ifdef OPENSSL_INC
 	CFLAGS += -I ${OPENSSL_INC}
 endif
-ifdef OPENSSL_LIB
-	LDFLAGS += -L ${OPENSSL_LIB}
-endif
-ifdef CRYPTO_LIB
-	LDFLAGS += -L ${CRYPTO_LIB}
-endif
 
 export BUILD_RUN
 
@@ -1268,8 +1262,13 @@ ${UTIL_DEFAULTS}:
 	${Q}mv -f $@.tmp $@
 
 # Some utilities need external crypto functions
+ifdef CRYPTO_LIB
+CRYPTO_LIBS := ${CRYPTO_LIB}
+CRYPTO_STATIC_LIBS := ${CRYPTO_LIB}
+else
 CRYPTO_LIBS := $(shell ${PKG_CONFIG} --libs libcrypto)
 CRYPTO_STATIC_LIBS := $(shell ${PKG_CONFIG} --libs libcrypto --static)
+endif
 
 ${BUILD}/utility/dumpRSAPublicKey: LDLIBS += ${CRYPTO_LIBS}
 ${BUILD}/utility/pad_digest_utility: LDLIBS += ${CRYPTO_LIBS}

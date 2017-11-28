@@ -26,12 +26,15 @@ pushd "${BORINGSSL_BUILD}"
 ${NINJA_PROGRAM}
 popd
 
+LDFLAGS=
 HAVE_MACOS=0
 if [[ $(uname) == "Darwin" ]]; then
-  HAVE_MACOS=1 
+  HAVE_MACOS=1
+else
+  LDFLAGS="-lpthread"
 fi
 
 (
   cd "${VBOOT_DIR}"
-  make HAVE_MACOS=${HAVE_MACOS} CRYPTO_LIB="${BORINGSSL_BUILD}/crypto" OPENSSL_INC="${BORINGSSL_SRC}/include" OPENSSL_LIB="${BORINGSSL_BUILD}/ssl" ARCH=x86_64 `pwd`/build/futility/futility
+  make LDFLAGS="${LDFLAGS}" HAVE_MACOS="${HAVE_MACOS}" CRYPTO_LIB="${BORINGSSL_BUILD}/crypto/libcrypto.a" OPENSSL_INC="${BORINGSSL_SRC}/include" ARCH=x86_64 `pwd`/build/futility/futility
 )
