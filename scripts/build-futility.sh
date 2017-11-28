@@ -26,8 +26,9 @@ pushd "${BORINGSSL_BUILD}"
 ${NINJA_PROGRAM}
 popd
 
+HAVE_MACOS=0
 if [[ $(uname) == "Darwin" ]]; then
-  export HAVE_MACOS=1 
+  HAVE_MACOS=1 
 fi
 
 (
