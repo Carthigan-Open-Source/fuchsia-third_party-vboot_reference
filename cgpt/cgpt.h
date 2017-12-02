@@ -197,7 +197,9 @@ int cmd_repair(int argc, char *argv[]);
 int cmd_create(int argc, char *argv[]);
 int cmd_add(int argc, char *argv[]);
 int cmd_boot(int argc, char *argv[]);
+#ifndef HAVE_MACOS
 int cmd_find(int argc, char *argv[]);
+#endif
 int cmd_prioritize(int argc, char *argv[]);
 int cmd_legacy(int argc, char *argv[]);
 

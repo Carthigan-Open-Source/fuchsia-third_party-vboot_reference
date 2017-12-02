@@ -564,25 +564,30 @@ CGPT_SRCS = \
 	cgpt/cgpt_boot.c \
 	cgpt/cgpt_common.c \
 	cgpt/cgpt_create.c \
-	cgpt/cgpt_find.c \
 	cgpt/cgpt_legacy.c \
-	cgpt/cgpt_nor.c \
 	cgpt/cgpt_prioritize.c \
 	cgpt/cgpt_repair.c \
 	cgpt/cgpt_show.c \
 	cgpt/cmd_add.c \
 	cgpt/cmd_boot.c \
 	cgpt/cmd_create.c \
-	cgpt/cmd_find.c \
 	cgpt/cmd_legacy.c \
 	cgpt/cmd_prioritize.c \
 	cgpt/cmd_repair.c \
 	cgpt/cmd_show.c
 
+ifndef HAVE_MACOS
+	CGPT_SRCS += \
+							cgpt/cgpt_nor.c \
+							cgpt/cmd_find.c \
+							cgpt/cgpt_find.c
+endif
+
 CGPT_OBJS = ${CGPT_SRCS:%.c=${BUILD}/%.o}
 
 ALL_OBJS += ${CGPT_OBJS}
 
+ifndef HAVE_MACOS
 CGPT_WRAPPER = ${BUILD}/cgpt/cgpt_wrapper
 
 CGPT_WRAPPER_SRCS = \
@@ -592,6 +597,7 @@ CGPT_WRAPPER_SRCS = \
 CGPT_WRAPPER_OBJS = ${CGPT_WRAPPER_SRCS:%.c=${BUILD}/%.o}
 
 ALL_OBJS += ${CGPT_WRAPPER_OBJS}
+endif
 
 # Utility defaults
 UTIL_DEFAULTS = ${BUILD}/default/vboot_reference
@@ -1081,7 +1087,11 @@ ${CGPT_WRAPPER}: ${CGPT_WRAPPER_OBJS} ${UTILLIB}
 .PHONY: cgpt
 cgpt: ${CGPT} ${CGPT_WRAPPER}
 
+ifdef HAVE_MACOS
+${CGPT}: LDLIBS += -lSystem
+else
 ${CGPT}: LDLIBS += -luuid
+endif
 
 ${CGPT}: ${CGPT_OBJS} ${UTILLIB}
 	@${PRINTF} "    LDcgpt        $(subst ${BUILD}/,,$@)\n"
