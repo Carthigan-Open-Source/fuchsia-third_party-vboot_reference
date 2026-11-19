@@ -127,6 +127,11 @@ enum vb2_nv_param {
 	VB2_NV_DIAG_REQUEST,
 	/* Priority of miniOS partition to load: 0=MINIOS-A, 1=MINIOS-B. */
 	VB2_NV_MINIOS_PRIORITY,
+	/*
+	 * Whether the other firmware slot had failed when we last switched
+	 * away from it: 0=no, 1=yes.
+	 */
+	VB2_NV_FW_OTHER_SLOT_FAILED,
 };
 
 /*
