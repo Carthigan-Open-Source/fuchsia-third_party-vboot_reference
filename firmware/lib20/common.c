@@ -68,6 +68,27 @@ vb2_error_t vb2_verify_data(const uint8_t *data,
 	if (!digest)
 		return VB2_ERROR_VDATA_WORKBUF_DIGEST;
 
+	if (key->allow_hwcrypto) {
+		rv = vb2ex_hwcrypto_digest_init(key->hash_alg, sig->data_size);
+		if (rv == VB2_SUCCESS) {
+			VB2_DEBUG("Using HW crypto engine for hash_alg %d\n",
+				  key->hash_alg);
+			rv = vb2ex_hwcrypto_digest_extend(data, sig->data_size);
+			if (rv)
+				return rv;
+			rv = vb2ex_hwcrypto_digest_finalize(digest,
+							    digest_size);
+			if (rv)
+				return rv;
+			return vb2_verify_digest(key, sig, digest, &wblocal);
+		} else if (rv != VB2_ERROR_EX_HWCRYPTO_UNSUPPORTED) {
+			VB2_DEBUG("HW crypto init error : %d\n", rv);
+			return rv;
+		}
+		VB2_DEBUG("HW crypto for hash_alg %d not supported, using SW\n",
+			  key->hash_alg);
+	}
+
 	/* Hashing requires temp space for the context */
 	dc = vb2_workbuf_alloc(&wblocal, sizeof(*dc));
 	if (!dc)

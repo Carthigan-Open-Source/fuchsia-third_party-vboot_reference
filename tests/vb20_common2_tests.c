@@ -21,6 +21,65 @@
 static const uint8_t test_data[] = "This is some test data to sign.";
 static const uint32_t test_size = sizeof(test_data);
 
+static enum hwcrypto_state {
+	HWCRYPTO_OK,
+	HWCRYPTO_NOTSUPPORTED,
+	HWCRYPTO_ERROR,
+	HWCRYPTO_ABORT,
+} hwcrypto_state;
+
+static int hwcrypto_calls;
+static struct vb2_digest_context hwcrypto_dc;
+
+static vb2_error_t hwcrypto_mock(void)
+{
+	hwcrypto_calls++;
+
+	switch (hwcrypto_state) {
+	case HWCRYPTO_OK:
+		return VB2_SUCCESS;
+	case HWCRYPTO_NOTSUPPORTED:
+		return VB2_ERROR_EX_HWCRYPTO_UNSUPPORTED;
+	case HWCRYPTO_ERROR:
+		return VB2_ERROR_MOCK;
+	case HWCRYPTO_ABORT:
+	default:
+		vb2ex_abort();
+		/* Shouldn't reach here but added for compiler */
+		return VB2_ERROR_MOCK;
+	}
+}
+
+/* Mock HW crypto engine; uses the SW implementation to compute digests */
+vb2_error_t vb2ex_hwcrypto_digest_init(enum vb2_hash_algorithm hash_alg,
+				       uint32_t data_size)
+{
+	vb2_error_t rv = hwcrypto_mock();
+
+	if (rv)
+		return rv;
+	return vb2_digest_init(&hwcrypto_dc, hash_alg);
+}
+
+vb2_error_t vb2ex_hwcrypto_digest_extend(const uint8_t *buf, uint32_t size)
+{
+	vb2_error_t rv = hwcrypto_mock();
+
+	if (rv)
+		return rv;
+	return vb2_digest_extend(&hwcrypto_dc, buf, size);
+}
+
+vb2_error_t vb2ex_hwcrypto_digest_finalize(uint8_t *digest,
+					   uint32_t digest_size)
+{
+	vb2_error_t rv = hwcrypto_mock();
+
+	if (rv)
+		return rv;
+	return vb2_digest_finalize(&hwcrypto_dc, digest, digest_size);
+}
+
 static void test_unpack_key(const struct vb2_packed_key *key1)
 {
 	struct vb2_public_key pubk;
@@ -90,12 +149,16 @@ static void test_verify_data(const struct vb2_packed_key *key1,
 	uint32_t sig_total_size = sig->sig_offset + sig->sig_size;
 	struct vb2_signature *sig2;
 
+	/* HW crypto must not be used unless allowed */
+	hwcrypto_state = HWCRYPTO_ABORT;
+
 	vb2_workbuf_init(&wb, workbuf, sizeof(workbuf));
 
 	/* Allocate signature copy for tests */
 	sig2 = (struct vb2_signature *)malloc(sig_total_size);
 
 	TEST_SUCC(vb2_unpack_key(&pubk, key1), "vb2_verify_data() unpack key");
+	TEST_EQ(pubk.allow_hwcrypto, 0, "vb2_verify_data() hwcrypto off");
 	pubk_orig = pubk;
 
 	memcpy(sig2, sig, sig_total_size);
@@ -133,6 +196,37 @@ static void test_verify_data(const struct vb2_packed_key *key1,
 	vb2_signature_data(sig2)[0] ^= 0x5A;
 	TEST_NEQ(vb2_verify_data(test_data, test_size, sig2, &pubk, &wb),
 		 0, "vb2_verify_data() wrong sig");
+
+	pubk.allow_hwcrypto = 1;
+
+	hwcrypto_state = HWCRYPTO_OK;
+	hwcrypto_calls = 0;
+	memcpy(sig2, sig, sig_total_size);
+	TEST_EQ(vb2_verify_data(test_data, test_size, sig2, &pubk, &wb),
+		0, "vb2_verify_data() hwcrypto ok");
+	TEST_EQ(hwcrypto_calls, 3, "vb2_verify_data() hwcrypto used");
+
+	memcpy(sig2, sig, sig_total_size);
+	vb2_signature_data(sig2)[0] ^= 0x5A;
+	TEST_NEQ(vb2_verify_data(test_data, test_size, sig2, &pubk, &wb),
+		 0, "vb2_verify_data() hwcrypto wrong sig");
+
+	hwcrypto_state = HWCRYPTO_NOTSUPPORTED;
+	hwcrypto_calls = 0;
+	memcpy(sig2, sig, sig_total_size);
+	TEST_EQ(vb2_verify_data(test_data, test_size, sig2, &pubk, &wb),
+		0, "vb2_verify_data() hwcrypto fallback ok");
+	TEST_EQ(hwcrypto_calls, 1, "vb2_verify_data() hwcrypto fallback");
+
+	memcpy(sig2, sig, sig_total_size);
+	vb2_signature_data(sig2)[0] ^= 0x5A;
+	TEST_NEQ(vb2_verify_data(test_data, test_size, sig2, &pubk, &wb),
+		 0, "vb2_verify_data() hwcrypto fallback wrong sig");
+
+	hwcrypto_state = HWCRYPTO_ERROR;
+	memcpy(sig2, sig, sig_total_size);
+	TEST_NEQ(vb2_verify_data(test_data, test_size, sig2, &pubk, &wb),
+		 0, "vb2_verify_data() hwcrypto error");
 
 	free(sig2);
 }

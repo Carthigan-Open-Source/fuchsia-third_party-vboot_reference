@@ -113,6 +113,20 @@ static uint32_t get_body_offset(uint8_t *kbuf)
 }
 
 /**
+ * Return non-zero if hwcrypto may be used for kernel verification.
+ *
+ * Upstream vb2api_hwcrypto_allowed() also requires the HWCRYPTO_ALLOWED
+ * flag in kernel secdata, which the RW firmware sets whenever it is not
+ * in recovery mode. Kernel secdata v0.2 used on this branch has no flags
+ * field, so only keep the recovery mode check: recovery mode always uses
+ * the software implementation.
+ */
+static int vb2_hwcrypto_allowed(struct vb2_context *ctx)
+{
+	return !(ctx->flags & VB2_CONTEXT_RECOVERY_MODE);
+}
+
+/**
  * Verify a kernel vblock.
  *
  * @param kbuf		Buffer containing the vblock
@@ -137,6 +151,9 @@ static vb2_error_t vb2_verify_kernel_vblock(
 		VB2_DEBUG("Unable to unpack kernel subkey\n");
 		return VB2_ERROR_VBLOCK_KERNEL_SUBKEY;
 	}
+
+	if (vb2_hwcrypto_allowed(ctx))
+		kernel_subkey2.allow_hwcrypto = 1;
 
 	/* Verify the key block. */
 	int keyblock_valid = 1;  /* Assume valid */
@@ -398,6 +415,9 @@ static vb2_error_t vb2_load_partition(
 		shpart->check_result = VBSD_LKP_CHECK_DATA_KEY_PARSE;
 		return VB2_ERROR_LOAD_PARTITION_DATA_KEY;
 	}
+
+	if (vb2_hwcrypto_allowed(ctx))
+		data_key.allow_hwcrypto = 1;
 
 	/* Verify kernel data */
 	if (VB2_SUCCESS != vb2_verify_data(kernbuf, kernbuf_size,
