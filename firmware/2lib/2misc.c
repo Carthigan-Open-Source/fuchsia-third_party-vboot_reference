@@ -93,6 +93,7 @@ void vb2api_rw_backport_hook(struct vb2_context *ctx)
 	if (sd->fw_slot != sd->last_fw_slot)
 		vb2_nv_set(ctx, VB2_NV_FW_OTHER_SLOT_FAILED,
 			   sd->last_fw_result == VB2_FW_RESULT_FAILURE);
+	sd->status |= VB2_SD_STATUS_OTHER_SLOT_FAILED_VALID;
 }
 
 static void fail_impl(struct vb2_context *ctx,

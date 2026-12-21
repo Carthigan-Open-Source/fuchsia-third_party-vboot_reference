@@ -903,9 +903,13 @@ static void rw_backport_hook_tests(void)
 	vb2_nv_set(ctx, VB2_NV_FW_RESULT, VB2_FW_RESULT_FAILURE);
 	vb2_nv_set(ctx, VB2_NV_TRY_NEXT, 1);
 	vb2_select_fw_slot(ctx);
+	TEST_EQ(sd->status & VB2_SD_STATUS_OTHER_SLOT_FAILED_VALID, 0,
+		"  record not valid before hook");
 	vb2api_rw_backport_hook(ctx);
 	TEST_EQ(vb2_nv_get(ctx, VB2_NV_FW_OTHER_SLOT_FAILED), 1,
 		"switch from failed slot");
+	TEST_NEQ(sd->status & VB2_SD_STATUS_OTHER_SLOT_FAILED_VALID, 0,
+		 "  record valid after hook");
 
 	/* Switching away from a good slot clears the record */
 	reset_common_data();
@@ -938,6 +942,8 @@ static void rw_backport_hook_tests(void)
 	vb2api_rw_backport_hook(ctx);
 	TEST_EQ(vb2_nv_get(ctx, VB2_NV_FW_OTHER_SLOT_FAILED), 1,
 		"same slot keeps record");
+	TEST_NEQ(sd->status & VB2_SD_STATUS_OTHER_SLOT_FAILED_VALID, 0,
+		 "  record valid");
 
 	/* No-op if no slot was chosen this boot */
 	reset_common_data();
@@ -947,6 +953,8 @@ static void rw_backport_hook_tests(void)
 	vb2api_rw_backport_hook(ctx);
 	TEST_EQ(vb2_nv_get(ctx, VB2_NV_FW_OTHER_SLOT_FAILED), 0,
 		"no slot chosen");
+	TEST_EQ(sd->status & VB2_SD_STATUS_OTHER_SLOT_FAILED_VALID, 0,
+		"  record not valid");
 
 	/* An extra reboot on the new slot doesn't hide the failure */
 	reset_common_data();
