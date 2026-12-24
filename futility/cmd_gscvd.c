@@ -397,7 +397,8 @@ static int parse_ranges(const char *input, struct gscvd_ro_ranges *output)
 		}
 
 		output->range_count++;
-		cursor = delim + 1;
+		if (delim)
+			cursor = delim + 1;
 		/* Iterate until there is no more commas. */
 	} while (delim);
 
